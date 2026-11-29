@@ -1,14 +1,8 @@
 import { Prisma } from "@repo/db";
 import { decrypt } from "../../../shared/utils/encryption/encryption.js";
-import {
-  buildPostgresConnectionString,
-  DatabaseCredentials,
-} from "../../../shared/utils/atabase/connectionString.js";
-import {
-  createModel,
-  createPostgresConnection,
-  createSqlAgent,
-} from "@repo/agent";
+import type { DatabaseCredentials } from "../../../shared/utils/atabase/connectionString.js";
+import { createModel, createSqlAgent } from "@repo/agent";
+import { createDataSource } from "../../connection/data-source.factory.js";
 
 type ConversationWithCredentials = Prisma.ConversationGetPayload<{
   include: {
@@ -16,6 +10,7 @@ type ConversationWithCredentials = Prisma.ConversationGetPayload<{
       select: {
         keyVersion: true;
         credentials: true;
+        type: true;
       };
     };
     aiProvider: {
@@ -59,13 +54,16 @@ export const createConversationAgent = async (
     credentials: decryptedAi,
   });
 
-  const pool = createPostgresConnection(
-    buildPostgresConnectionString(databaseCredentials),
+  const dataSource = createDataSource(
+    {
+      type: conversation.databaseConnection.type,
+      credentials: databaseCredentials,
+    },
   );
 
   const agent = createSqlAgent({
     llm,
-    pool,
+    dataSource,
   });
 
   return {

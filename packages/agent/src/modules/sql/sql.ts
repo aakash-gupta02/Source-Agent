@@ -1,4 +1,3 @@
-import type { Pool } from "pg";
 import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
 import {
   AIMessage,
@@ -16,13 +15,14 @@ import {
 } from "@langchain/langgraph";
 import { ToolNode } from "@langchain/langgraph/prebuilt";
 
-import { createSqlTools } from "./db.service.js";
+import { createDataSourceTools } from "./db.service.js";
+import type { DataSource } from "../../core/database/postgres.connection.js";
 import { MessageRole } from "@repo/db";
 import { TitleResponseSchema } from "./schema.ts";
 
 export interface CreateSqlAgentInput {
   llm: BaseChatModel;
-  pool: Pool;
+  dataSource: DataSource;
 }
 
 const systemPrompt = `
@@ -62,8 +62,8 @@ Rules:
 
 const checkpointer = new MemorySaver();
 
-export const createSqlAgent = ({ llm, pool }: CreateSqlAgentInput) => {
-  const tools = createSqlTools(pool);
+export const createSqlAgent = ({ llm, dataSource }: CreateSqlAgentInput) => {
+  const tools = createDataSourceTools(dataSource);
   const modelWithTools = llm.bindTools!(tools);
 
   const State = Annotation.Root({
