@@ -2,7 +2,13 @@ import type { Pool } from "pg";
 import { tool } from "@langchain/core/tools";
 import { interrupt } from "@langchain/langgraph";
 import z from "zod";
+import { DatabaseType } from "@repo/db/enums";
+import type { DataSource } from "../../core/database/postgres.connection.js";
 import { ToolError, ToolResponse } from "./schema.js";
+
+const assertNever = (value: never): never => {
+  throw new Error(`Unsupported data source: ${String(value)}`);
+};
 
 const validateSQLQuery = (sql: string) => {
   const normalized = sql.trim().toLowerCase();
@@ -102,7 +108,7 @@ const formatSchema = (
     .join("\n\n");
 };
 
-export const createSqlTools = (pool: Pool) => {
+const createPostgresTools = (pool: Pool) => {
   const isValidTable = async (table: string) => {
     const result = await pool.query(
       `
@@ -503,4 +509,13 @@ export const createSqlTools = (pool: Pool) => {
     getColumnValues,
     executeSQL,
   ];
+};
+
+export const createDataSourceTools = (dataSource: DataSource) => {
+  switch (dataSource.type) {
+    case DatabaseType.POSTGRESQL:
+      return createPostgresTools(dataSource.pool);
+    default:
+      return assertNever(dataSource.type);
+  }
 };

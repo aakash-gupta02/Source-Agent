@@ -140,6 +140,7 @@ export const userCreateMessageService = async function* (
         select: {
           keyVersion: true,
           credentials: true,
+          type: true,
         },
       },
       aiProvider: {
@@ -330,6 +331,7 @@ export const resumeMessageService = async function* (
         select: {
           keyVersion: true,
           credentials: true,
+          type: true,
         },
       },
       aiProvider: {
