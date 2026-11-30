@@ -21,6 +21,7 @@ enum AuthProvider {
 
 enum DatabaseType {
   POSTGRESQL
+  MYSQL
 }
 
 enum DatabaseConnectionType {
