@@ -1,4 +1,4 @@
-import { DatabaseConnectionType } from "@repo/db/enums";
+import { DatabaseConnectionType, DatabaseType } from "@repo/db/enums";
 import { z } from "zod";
 import { atLeastOneField } from "./helpers/atLeastOneField.js";
 import { idParamsSchema } from "./common/IdParams.js";
@@ -15,6 +15,8 @@ const databaseConnection = {
   connectionType: z.enum(DatabaseConnectionType, {
     message: "Please select a connection type",
   }),
+
+  type: z.enum(DatabaseType).optional(),
 
   url: z
     .string({
@@ -67,6 +69,7 @@ const urlConnectionSchema = z
   .object({
     name: databaseConnection.name,
     connectionType: z.literal(DatabaseConnectionType.URL),
+    type: databaseConnection.type,
     url: databaseConnection.url,
     ssl: databaseConnection.ssl,
   })
@@ -76,6 +79,7 @@ const fieldsConnectionSchema = z
   .object({
     name: databaseConnection.name,
     connectionType: z.literal(DatabaseConnectionType.FIELDS),
+    type: databaseConnection.type,
     host: databaseConnection.host,
     port: databaseConnection.port,
     database: databaseConnection.database,

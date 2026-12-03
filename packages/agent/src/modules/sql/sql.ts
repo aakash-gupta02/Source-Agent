@@ -16,7 +16,8 @@ import {
 import { ToolNode } from "@langchain/langgraph/prebuilt";
 
 import { createDataSourceTools } from "./db.service.js";
-import type { DataSource } from "../../core/database/postgres.connection.js";
+import { DatabaseType } from "@repo/db/enums";
+import type { DataSource } from "../../core/database/data-source.types.js";
 import { MessageRole } from "@repo/db";
 import { TitleResponseSchema } from "./schema.ts";
 
@@ -25,8 +26,19 @@ export interface CreateSqlAgentInput {
   dataSource: DataSource;
 }
 
-const systemPrompt = `
-You are a PostgreSQL database assistant.
+const systemPrompt = (type: DataSource["type"]) => {
+  const database = type === DatabaseType.MYSQL ? "MySQL" : "PostgreSQL";
+  const identifierGuidance =
+    type === DatabaseType.MYSQL
+      ? "Use backticks for quoted identifiers when needed."
+      : 'Use double quotes for quoted identifiers when needed.';
+  const querySafetyGuidance =
+    type === DatabaseType.MYSQL
+      ? "Only use read-only SELECT queries; MySQL write operations are unsupported."
+      : "Write operations require the user's explicit approval.";
+
+  return `
+You are a ${database} database assistant.
 
 Rules:
 - Use get_tables to discover the available database tables.
@@ -37,6 +49,8 @@ Rules:
 - Only inspect tables and columns that are available through the database tools.
 - Never invent tables, columns, or relationships.
 - Use foreign key relationships from get_table_schema when determining how tables should be joined.
+- ${identifierGuidance}
+- ${querySafetyGuidance}
 - If the available schema cannot answer the question, explain why.
 - After receiving query results, answer the user's question clearly.
 
@@ -49,6 +63,7 @@ Error handling:
 - If USER_REJECTED_QUERY, do not retry the rejected write operation.
 
 `;
+};
 
 export const systemPromptForTitle = `
 Generate a short title for this conversation.
@@ -137,7 +152,7 @@ export const createSqlAgent = ({ llm, dataSource }: CreateSqlAgentInput) => {
 
     return graph.invoke(
       {
-        messages: [new SystemMessage(systemPrompt), ...agentMessages],
+        messages: [new SystemMessage(systemPrompt(dataSource.type)), ...agentMessages],
       },
       {
         configurable: {
@@ -160,7 +175,7 @@ export const createSqlAgent = ({ llm, dataSource }: CreateSqlAgentInput) => {
 
     return graph.stream(
       {
-        messages: [new SystemMessage(systemPrompt), ...agentMessages],
+        messages: [new SystemMessage(systemPrompt(dataSource.type)), ...agentMessages],
         assistantMessageId,
       },
       {

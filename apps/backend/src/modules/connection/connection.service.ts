@@ -4,7 +4,7 @@ import {
   UpdateDatabaseConnectionInput,
 } from "@repo/shared/validations";
 import { db } from "@repo/db/client";
-import { DatabaseConnectionType } from "@repo/db/enums";
+import { DatabaseConnectionType, DatabaseType } from "@repo/db/enums";
 import { decrypt, encrypt } from "../../shared/utils/encryption/encryption.js";
 import { env } from "../../core/config/env.js";
 import { AuthContext } from "../../shared/types/auth.type.js";
@@ -72,6 +72,7 @@ export const createDatabaseConnectionService = async (
   const databaseConnection = await DatabaseConnection.create({
     data: {
       name: payload.name,
+      type: payload.type ?? DatabaseType.POSTGRESQL,
       connectionType: payload.connectionType,
       credentials: encryptedCredentials,
       keyVersion: currentKeyVersion,
