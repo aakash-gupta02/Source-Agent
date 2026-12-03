@@ -1,12 +1,6 @@
 import { Pool } from "pg";
 import { DatabaseType } from "@repo/db/enums";
-
-export interface PostgresDataSource {
-  type: typeof DatabaseType.POSTGRESQL;
-  pool: Pool;
-}
-
-export type DataSource = PostgresDataSource;
+import type { PostgresDataSource } from "./data-source.types.js";
 
 export const createPostgresDataSource = (
   connectionString: string,

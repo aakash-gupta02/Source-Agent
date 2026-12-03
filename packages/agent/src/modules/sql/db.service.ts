@@ -3,7 +3,9 @@ import { tool } from "@langchain/core/tools";
 import { interrupt } from "@langchain/langgraph";
 import z from "zod";
 import { DatabaseType } from "@repo/db/enums";
-import type { DataSource } from "../../core/database/postgres.connection.js";
+import type { DataSource } from "../../core/database/data-source.types.js";
+import { createMySqlTools } from "./mysql.tools.js";
+import { formatSchema } from "./schema.format.js";
 import { ToolError, ToolResponse } from "./schema.js";
 
 const assertNever = (value: never): never => {
@@ -47,65 +49,6 @@ const validateSQLQuery = (sql: string) => {
 
     return JSON.stringify(error);
   }
-};
-
-const formatSchema = (
-  rows: {
-    table_name: string;
-    column_name: string;
-    data_type: string;
-  }[],
-  primaryKeys: {
-    table_name: string;
-    column_name: string;
-  }[],
-  foreignKeys: {
-    table_name: string;
-    column_name: string;
-    foreign_table_name: string;
-    foreign_column_name: string;
-  }[],
-) => {
-  const tables = new Map<string, string[]>();
-
-  const pkSet = new Set(
-    primaryKeys.map((key) => `${key.table_name}.${key.column_name}`),
-  );
-
-  const fkMap = new Map(
-    foreignKeys.map((key) => [
-      `${key.table_name}.${key.column_name}`,
-      `${key.foreign_table_name}.${key.foreign_column_name}`,
-    ]),
-  );
-
-  for (const row of rows) {
-    if (!tables.has(row.table_name)) {
-      tables.set(row.table_name, []);
-    }
-
-    const key = `${row.table_name}.${row.column_name}`;
-
-    let column = `  ${row.column_name}: ${row.data_type}`;
-
-    if (pkSet.has(key)) {
-      column += " [PK]";
-    }
-
-    const foreignKey = fkMap.get(key);
-
-    if (foreignKey) {
-      column += ` [FK → ${foreignKey}]`;
-    }
-
-    tables.get(row.table_name)!.push(column);
-  }
-
-  return [...tables.entries()]
-    .map(([table, columns]) => {
-      return `${table}\n${columns.join("\n")}`;
-    })
-    .join("\n\n");
 };
 
 const createPostgresTools = (pool: Pool) => {
@@ -515,7 +458,9 @@ export const createDataSourceTools = (dataSource: DataSource) => {
   switch (dataSource.type) {
     case DatabaseType.POSTGRESQL:
       return createPostgresTools(dataSource.pool);
+    case DatabaseType.MYSQL:
+      return createMySqlTools(dataSource.pool);
     default:
-      return assertNever(dataSource.type);
+      return assertNever(dataSource);
   }
 };
