@@ -1,8 +1,11 @@
 import { Prisma } from "@repo/db";
 import { decrypt } from "../../../shared/utils/encryption/encryption.js";
-import type { DatabaseCredentials } from "../../../shared/utils/atabase/connectionString.js";
-import { createModel, createSqlAgent } from "@repo/agent";
-import { createDataSource } from "../../connection/data-source.factory.js";
+import {
+  createDataSource,
+  createModel,
+  createSqlAgent,
+  type DatabaseCredentials,
+} from "@repo/agent";
 
 type ConversationWithCredentials = Prisma.ConversationGetPayload<{
   include: {
@@ -54,12 +57,10 @@ export const createConversationAgent = async (
     credentials: decryptedAi,
   });
 
-  const dataSource = createDataSource(
-    {
-      type: conversation.databaseConnection.type,
-      credentials: databaseCredentials,
-    },
-  );
+  const dataSource = createDataSource({
+    type: conversation.databaseConnection.type,
+    credentials: databaseCredentials,
+  });
 
   const agent = createSqlAgent({
     llm,
